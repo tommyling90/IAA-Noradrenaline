@@ -1,6 +1,8 @@
 # Raw experimental data
 data/raw/
 data/processed/
+data/preprocessed/
+
 
 # Python
 __pycache__/

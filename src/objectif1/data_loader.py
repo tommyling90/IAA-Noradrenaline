@@ -2,9 +2,37 @@
 from pathlib import Path
 import numpy as np
 
-"""pour lister tous les paths comme arg pour minimum_neurons"""
-def list_all_paths(preprocessed_dir):
-    return sorted(Path(preprocessed_dir).glob("*.npz"))
+# Sessions cibles : (groupe, souris, spot, [jours])
+SESSIONS_CONFIG = [
+    ("ctrl",  "1384", "Spot 1", [1, 13]),
+    ("ctrl",  "1384", "Spot 2", [2, 14]),
+    ("ctrl",  "1387", "Spot 1", [1, 13]),
+    ("ctrl",  "1387", "Spot 2", [2, 14]),
+    ("ctrl",  "1439", "Spot 1", [1, 13]),
+    ("ctrl",  "1439", "Spot 2", [2, 14]),
+    ("1a ko", "1382", "Spot 1", [1, 13]),
+    ("1a ko", "1382", "Spot 2", [2, 12]),
+    ("1a ko", "1386", "Spot 1", [1, 13]),
+    ("1a ko", "1386", "Spot 2", [2, 14]),
+    ("1a ko", "1385", "Spot 1", [1, 13]),
+    ("1a ko", "1385", "Spot 2", [2, 14]),
+]
+
+def list_all_paths(processed_dir):
+    processed_dir = Path(processed_dir)
+    paths = []
+
+    for group, mouse, spot, days in SESSIONS_CONFIG:
+        for day in days:
+            filename = f"{group.replace(' ', '_')}_{mouse}_{spot.replace(' ', '_')}_D{day}.npz"
+            path = processed_dir / filename
+
+            if not path.exists():
+                raise FileNotFoundError(f"Missing session: {path}")
+
+            paths.append(path)
+
+    return paths
 
 def load_session(path):
     with np.load(path, allow_pickle=False) as obj:
