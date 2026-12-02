@@ -16,3 +16,9 @@ __pycache__/
 
 # env
 .venv/
+# Résultats locaux / de test (Objectif 1)
+results/objectif1/*_test.csv
+results/objectif1/raw/
+results/objectif1/final/
+results/objectif1/cluster_config.json
+logs/

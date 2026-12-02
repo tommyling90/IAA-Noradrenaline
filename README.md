@@ -90,3 +90,53 @@ evaluation.py
 
 `python -m src.objectif1.run_experiments --models your_model_name --normalisation your_norm_method`.
 Noter que l'argument `--models` permet une liste de modèles (e.g. `ridge svr`).
+
+Modèles disponibles : `ridge`, `svr`, `rf` (forêt aléatoire), `mlp` (perceptron multicouche, à lancer avec `--normalisation standard`, la valeur par défaut). Pour en ajouter un : créer `src/objectif1/models/<nom>.py` avec une fonction `build()` qui renvoie `(estimateur, grille)`, puis l'ajouter au dictionnaire `MODELS` de `run_experiments.py`.
+
+Par défaut, les scores sont écrits dans `results/objectif1/scores.csv` comme avant. Avec `--split-by-model`, chaque modèle a son propre fichier `scores_<modèle>.csv` (lancer un modèle n'écrase plus les autres).
+Options de test rapide : `--max-sessions 1 --tirages 2 --suffix _test`. Options pour compléter des tirages : `--first-tirage 6` (tirages 6 à 20).
+
+Pour le calcul complet sur grappe (toutes les sessions, une tâche par session et par modèle), voir `src/objectif1/cluster/README.md`.
+
+### Analyses de la forêt aléatoire (importance des neurones, k pour 90 % du R²)
+
+`python -m src.objectif1.rf_analysis --tirages 5`
+
+- `rf_importance.csv` : importance par permutation de chaque neurone (ses 7 colonnes t-3..t+3 permutées ensemble), calculée sur les blocs de validation internes.
+- `rf_k_curve.csv` : R² hors-pli avec les k neurones les plus importants.
+- `rf_k90.csv` : plus petit k atteignant 90 % du R² obtenu avec tous les neurones (NaN si ce R² est ≤ 0).
+
+Le classement des neurones utilisé dans un pli externe ne voit jamais le bloc test de ce pli (pas de fuite).
+- `rf_importance_stability.csv` : par neurone, nombre de tirages où il apparaît, importance et rang moyens, fraction des tirages où il est dans le top 10.
+- `scores_rf_analysis.csv` : scores de la forêt pour ces tirages, au même format que `scores_rf.csv` (mêmes graines, donc mêmes neurones).
+
+Pour ne pas recalculer ces tirages, compléter seulement les suivants :
+`python -m src.objectif1.run_experiments --models rf --first-tirage 6 --split-by-model` (tirages 6 à 20, dans `scores_rf.csv`).
+
+Note : `evaluate_model` réentraîne maintenant le meilleur modèle avec `n_jobs=-1` quand le régresseur le permet (forêt). Aucun changement pour Ridge/SVR.
+
+### Figures de comparaison (Objectif 1)
+
+`python -m src.objectif1.plots` lit les résultats (`results/objectif1/final/` produit par `cluster.merge` s'il existe, sinon les `scores*.csv` / `rf_*.csv` locaux) et écrit dans `results/objectif1/figures/` :
+
+| Figure | Question |
+|---|---|
+| `1_modeles.png` | Quel modèle décode le mieux ? (R² et corrélation, 1 point = 1 session) |
+| `2_gain_vs_ridge.png` | Combien de sessions où chaque modèle non linéaire bat Ridge ? |
+| `3_apprentissage_r2.png` | Le R² augmente-t-il entre début (J1/J2) et fin (J13/J14) ? Ctrl vs KO |
+| `4_delta_apprentissage.png` | ΔR² (fin − début) par champ, groupe et modèle |
+| `5_rf_courbe_k.png`, `6_rf_k90.png` | Forêt : combien de neurones pour 90 % du R², et évolution avec l'apprentissage |
+| `7_rf_concentration.png` | Forêt : l'information se concentre-t-elle sur moins de neurones ? |
+
+Options : `--source local --suffix _test` pour les fichiers de test. Les groupes Ctrl/KO sont lus dans le nom de session (ex. `ko_mouse1382_spot1_D1`) ; sinon ils apparaissent en gris « Groupe ? ». Les paires début/fin associent J1↔J13 et J2↔J14 d'un même champ (souris + spot).
+
+## Quand les nouvelles données arrivent (Objectif 1)
+
+1. Extraire toutes les sessions avec le notebook dans `data/preprocessed/objectif1/`. Mettre le groupe dans le nom (ex. `ko_mouse1382_spot1_D1.npz`, `ctrl_mouse1387_spot1_D13.npz`) pour les figures Ctrl vs KO.
+2. Tout lancer, en repartant de zéro (le nombre de neurones par tirage change avec les nouvelles sessions) :
+   ```bash
+   FRESH=1 bash src/objectif1/run_all.sh
+   ```
+   Le script peut être interrompu et relancé sans `FRESH=1` : il reprend où il s'était arrêté.
+   Durée estimée sur un portable 12 cœurs pour 36 sessions : plusieurs jours (forêt ~23 h, MLP ~80 h, SVR non mesuré) ; sur grappe, voir `src/objectif1/cluster/README.md`.
+3. Résultats : `results/objectif1/final/` (tableaux) et `results/objectif1/figures/` (figures).
