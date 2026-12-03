@@ -123,20 +123,27 @@ Note : `evaluate_model` réentraîne maintenant le meilleur modèle avec `n_jobs
 |---|---|
 | `1_modeles.png` | Quel modèle décode le mieux ? (R² et corrélation, 1 point = 1 session) |
 | `2_gain_vs_ridge.png` | Combien de sessions où chaque modèle non linéaire bat Ridge ? |
-| `3_apprentissage_r2.png` | Le R² augmente-t-il entre début (J1/J2) et fin (J13/J14) ? Ctrl vs KO |
+| `3_apprentissage_r2.png` | Le R² augmente-t-il entre début (J1/J2) et fin (J12-J14) ? Ctrl vs KO |
 | `4_delta_apprentissage.png` | ΔR² (fin − début) par champ, groupe et modèle |
 | `5_rf_courbe_k.png`, `6_rf_k90.png` | Forêt : combien de neurones pour 90 % du R², et évolution avec l'apprentissage |
 | `7_rf_concentration.png` | Forêt : l'information se concentre-t-elle sur moins de neurones ? |
+| `8_hasard.png` | Ridge fait-il mieux que le hasard (levier décalé circulairement) ? session par session |
+| `9_appuis_modeles.png`, `10_appuis_apprentissage.png` | Mêmes questions que 1 et 3, autour des appuis (−1 s, +2 s) |
+| `11_ridge_profil.png`, `12_ridge_avant_apres.png` | Ridge : l'activité informative précède-t-elle le levier ? évolution avec l'apprentissage |
+| `13_traces_exemple.png` | Levier réel vs prédit (exemple pour poster) |
+| `stats_objectif1.csv` | Tests : fin vs début (Wilcoxon apparié), Δ Ctrl vs KO (Mann-Whitney), modèle vs Ridge, hasard |
 
 Options : `--source local --suffix _test` pour les fichiers de test. Les groupes Ctrl/KO sont lus dans le nom de session (ex. `ko_mouse1382_spot1_D1`) ; sinon ils apparaissent en gris « Groupe ? ». Les paires début/fin associent J1↔J13 et J2↔J14 d'un même champ (souris + spot).
 
-## Quand les nouvelles données arrivent (Objectif 1)
+## Lancer tout l'Objectif 1 (24 sessions)
 
-1. Extraire toutes les sessions avec le notebook dans `data/preprocessed/objectif1/`. Mettre le groupe dans le nom (ex. `ko_mouse1382_spot1_D1.npz`, `ctrl_mouse1387_spot1_D13.npz`) pour les figures Ctrl vs KO.
-2. Tout lancer, en repartant de zéro (le nombre de neurones par tirage change avec les nouvelles sessions) :
+1. Extraire les sessions : données brutes dans `data/raw/<groupe>/<souris>/<Spot N>/`, puis exécuter `notebooks/extract_data_obj_1.ipynb` (écrit les 24 `.npz` dans `data/preprocessed/objectif1/`, dossier non suivi par git : le copier tel quel sur une autre machine).
+2. Tout lancer en repartant de zéro :
    ```bash
-   FRESH=1 bash src/objectif1/run_all.sh
+   FRESH=1 bash src/objectif1/run_all.sh                       # portable : une tâche à la fois
+   FRESH=1 PARALLEL=4 N_CPUS=8 bash src/objectif1/run_all.sh   # serveur 32 fils : 4 tâches de 8 cœurs
    ```
-   Le script peut être interrompu et relancé sans `FRESH=1` : il reprend où il s'était arrêté.
-   Durée estimée sur un portable 12 cœurs pour 36 sessions : plusieurs jours (forêt ~23 h, MLP ~80 h, SVR non mesuré) ; sur grappe, voir `src/objectif1/cluster/README.md`.
+   Interrompu ? relancer la même commande **sans** `FRESH=1` : les tirages finis sont sautés.
+   Options : `MODELS="ridge rf"` (sous-ensemble), `TIRAGES=1-5` (moins de tirages, mêmes graines).
+   Temps mesurés par tirage sur un portable 12 fils (133 neurones) : Ridge 20 s, SVR 300 s ; forêt ~70 s (+ ~240 s pour les tirages 1-5 avec analyses), MLP ~400 s.
 3. Résultats : `results/objectif1/final/` (tableaux) et `results/objectif1/figures/` (figures).

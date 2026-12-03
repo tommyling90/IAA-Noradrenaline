@@ -31,6 +31,7 @@ from .evaluation import blocked_splits
 from .normalisation.methods import get_normalizer
 from .models import ridge
 from .run_experiments import SEED, FRACTION
+from .cluster.common import parse_session
 
 ALPHAS = np.logspace(-1, 8, 19)          # 0.1 ... 1e8, 2 points par décade
 OLD_GRID = (0.1, 100.0)                  # grille d'origine
@@ -53,35 +54,47 @@ def curve(X, y, centers, normalisation):
     return rows
 
 
+def _panel_key(session):
+    """Un panneau par groupe (Ctrl / KO) ; si le groupe n'est pas dans le nom, un panneau par session."""
+    g = str(parse_session(session)["group"]).lower()
+    return "Ctrl" if "ctrl" in g else "KO" if "ko" in g else session
+
+
 def plot(df, out_path):
-    sessions = list(dict.fromkeys(df["session"]))
+    df = df.assign(panel=[_panel_key(s) for s in df["session"]])
+    panels = list(dict.fromkeys(sorted(df["panel"])))
     new_grid = ridge.build()[1]["regressor__alpha"]
-    fig, axes = plt.subplots(1, len(sessions), figsize=(5.2 * len(sessions), 4), squeeze=False, sharey=True)
-    for ax, s in zip(axes[0], sessions):
-        g = df[df["session"] == s].groupby("alpha")[["r2_train", "r2_test"]].agg(["mean", "min", "max"])
+    fig, axes = plt.subplots(1, len(panels), figsize=(5.2 * len(panels), 4), squeeze=False, sharey=True)
+    for ax, panel in zip(axes[0], panels):
+        sub = df[df["panel"] == panel]
+        # Moyenne sur les tirages par session, puis moyenne des sessions du panneau
+        per_session = sub.groupby(["session", "alpha"])[["r2_train", "r2_test"]].mean().reset_index()
+        g = per_session.groupby("alpha")[["r2_train", "r2_test"]].mean()
         a = g.index.to_numpy()
+        n_sessions = per_session["session"].nunique()
         ax.axvspan(*OLD_GRID, color=GRID, alpha=0.7, linewidth=0)
         ax.annotate("ancienne\ngrille", (np.sqrt(OLD_GRID[0] * OLD_GRID[1]), 0.97), xycoords=("data", "axes fraction"),
                     ha="center", va="top", fontsize=8, color=MUTED)
         ax.axvspan(min(new_grid), max(new_grid), ymin=0, ymax=0.02, color=TEST_COLOR, alpha=0.5, linewidth=0)
         ax.annotate("nouvelle grille", (np.sqrt(min(new_grid) * max(new_grid)), 0.03), xycoords=("data", "axes fraction"),
                     ha="center", fontsize=8, color=TEST_COLOR)
-        for col, color, ls, label in [("r2_train", TRAIN_COLOR, "--", "Entraînement"), ("r2_test", TEST_COLOR, "-", "Test (hors-pli)")]:
-            ax.fill_between(a, g[(col, "min")], g[(col, "max")], color=color, alpha=0.15, linewidth=0)
-            ax.plot(a, g[(col, "mean")], ls, color=color, linewidth=2, label=label)
-        best = g[("r2_test", "mean")].idxmax()
-        best_r2 = g.loc[best, ("r2_test", "mean")]
+        for _, s_df in per_session.groupby("session"):       # une ligne fine par session (test)
+            ax.plot(s_df["alpha"], s_df["r2_test"], "-", color=TEST_COLOR, alpha=0.18, linewidth=1)
+        ax.plot(a, g["r2_train"], "--", color=TRAIN_COLOR, linewidth=2, label="Entraînement (moyenne)")
+        ax.plot(a, g["r2_test"], "-", color=TEST_COLOR, linewidth=2.5, label="Test hors-pli (moyenne)")
+        best = g["r2_test"].idxmax()
+        best_r2 = g.loc[best, "r2_test"]
         ax.plot(best, best_r2, "o", color=TEST_COLOR, markersize=8, markeredgecolor="white", markeredgewidth=1.5)
         ax.annotate(f"pic : α={best:.0e}\nR²={best_r2:.3f}", (best, best_r2), xytext=(8, 8), textcoords="offset points",
                     fontsize=8, color=INK)
-        old = g.loc[OLD_GRID[1], ("r2_test", "mean")] if OLD_GRID[1] in g.index else np.nan
-        if np.isfinite(old):
+        if OLD_GRID[1] in g.index:
+            old = g.loc[OLD_GRID[1], "r2_test"]
             ax.plot(OLD_GRID[1], old, "o", color=MUTED, markersize=7, markeredgecolor="white", markeredgewidth=1.5)
-            ax.annotate(f"α=100 : R²={old:.3f}", (OLD_GRID[1], old), xytext=(-8, 10), textcoords="offset points", ha="right",
-                        fontsize=8, color=MUTED)
+            ax.annotate(f"α=100 : R²={old:.3f}", (OLD_GRID[1], old), xytext=(-8, 10), textcoords="offset points",
+                        ha="right", fontsize=8, color=MUTED)
         ax.axhline(0, color=MUTED, linewidth=1, linestyle=":")
         ax.set_xscale("log")
-        ax.set_title(s, loc="left", color=INK, fontsize=10)
+        ax.set_title(f"{panel} ({n_sessions} session{'s' if n_sessions > 1 else ''})", loc="left", color=INK, fontsize=10)
         ax.set_xlabel("alpha (échelle log)", color=INK)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
@@ -89,10 +102,10 @@ def plot(df, out_path):
         ax.set_axisbelow(True)
     axes[0][0].set_ylabel("R²", color=INK)
     axes[0][0].legend(frameon=False, fontsize=8, loc="upper right")
-    ymin = max(df["r2_test"].min(), -0.6)
+    ymin = max(df.groupby(["session", "alpha"])["r2_test"].mean().min(), -0.6)
     axes[0][0].set_ylim(ymin - 0.05, 1.02)
     fig.suptitle("Ridge : courbe de validation", x=0.01, ha="left", color=INK)
-    fig.text(0.01, -0.04, "Bande = min-max entre tirages ; trait bleu en bas = nouvelle grille. "
+    fig.text(0.01, -0.04, "Lignes fines = une session (test, moyenne des tirages) ; trait bleu en bas = nouvelle grille. "
              "Figure explicative : alpha est choisi par la CV interne, pas sur cette courbe.", fontsize=8, color=MUTED)
     fig.savefig(out_path, dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)

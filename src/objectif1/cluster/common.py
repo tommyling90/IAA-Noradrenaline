@@ -17,8 +17,10 @@ CONFIG_PATH = RESULTS_DIR / "cluster_config.json"
 RAW_DIR = RESULTS_DIR / "raw"        # une petite sortie par (modèle, session, tirage)
 FINAL_DIR = RESULTS_DIR / "final"    # fichiers fusionnés
 
-# Ex. "mouse1382_spot1_D1" ou, si le groupe est ajouté au nom, "ko_mouse1382_spot1_D1"
-SESSION_RE = re.compile(r"^(?:(?P<group>[A-Za-z0-9]+)_)?mouse(?P<mouse>\d+)_spot(?P<spot>\d+)_D(?P<day>\d+)$")
+# Format actuel (data_loader) : "1a_ko_1382_Spot_1_D1", "ctrl_1384_Spot_2_D14".
+# Ancien format accepté aussi : "mouse1382_spot1_D1", "ko_mouse1382_spot1_D1".
+SESSION_RE = re.compile(r"^(?:(?P<group>.+?)_)?(?:mouse)?(?P<mouse>\d{3,})_spot_?(?P<spot>\d+)_D(?P<day>\d+)$",
+                        re.IGNORECASE)
 
 
 def parse_session(name):

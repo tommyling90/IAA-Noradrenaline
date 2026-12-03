@@ -76,7 +76,7 @@ def analyse_tirage(X, y, centers, n_neurons, ks, normalisation, n_repeats, rng):
     return {"r2_all": float(r2_score(y, pred_all)), "correlation": corr,
             "r2_k": [float(r2_score(y, pred_k[k])) for k in ks],
             "importance": np.average(importances, axis=0, weights=fold_sizes),
-            "best_params": best_params}
+            "best_params": best_params, "predictions": pred_all}
 
 
 def stability_summary(imp_rows, top=TOP):

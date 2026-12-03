@@ -9,7 +9,12 @@ mais :
   - le nombre de cœurs est plafonné (--n-cpus, ou SLURM_CPUS_PER_TASK).
 
 Modèles : ceux de run_experiments.MODELS (ridge, svr, rf, mlp) + "rf_analysis" (importance + courbe top-k,
-qui produit aussi le score rf : pas besoin de relancer "rf" sur les mêmes tirages).
+qui produit aussi le score rf : pas besoin de relancer "rf" sur les mêmes tirages) + "ridge_chance" (Ridge avec
+le levier décalé circulairement : niveau de hasard ; un tirage = un décalage).
+
+En plus du R² sur toute la session, chaque score contient le R² et la corrélation autour des appuis (r2_press,
+correlation_press ; voir extra_metrics.py). Ridge écrit aussi ses poids (tirage_XX_weights.csv), et le tirage 1
+de chaque modèle garde ses prédictions (tirage_01_pred.npz) pour les figures d'exemple.
 
 Exemples :
     python -m src.objectif1.cluster.run_job --model rf --session-index 0 --tirages 1-2
@@ -78,13 +83,27 @@ def one_tirage(model_name, X, y, centers, n_sample, normalisation, tirage, seed)
             "score": pd.DataFrame([{"model": "rf", "r2": r2_all, "correlation": res["correlation"],
                                     "k90": k_for_fraction(all_ks, all_r2, r2_all, 0.9),
                                     "best_params_per_test_block": repr(res["best_params"])}]),
+            "predictions": res["predictions"],
         }
 
-    estimator, grid = MODELS[model_name]()
+    base = "ridge" if model_name == "ridge_chance" else model_name
+    estimator, grid = MODELS[base]()
     result = evaluate_model(X, y, centers, estimator, grid, normalisation=normalisation)
-    return {"score": pd.DataFrame([{"model": model_name, "r2": result["r2"],
-                                    "correlation": result["correlation"],
-                                    "best_params_per_test_block": repr(result["best_params_per_test_block"])}])}
+    out = {"score": pd.DataFrame([{"model": model_name, "r2": result["r2"],
+                                   "correlation": result["correlation"],
+                                   "best_params_per_test_block": repr(result["best_params_per_test_block"])}]),
+           "predictions": result["predictions"]}
+    if model_name == "ridge":
+        # Profil des poids : Ridge réentraînée sur toute la session avec l'alpha choisi (médiane des 5 plis)
+        from sklearn.base import clone
+        from sklearn.pipeline import Pipeline
+        from ..normalisation.methods import get_normalizer
+        from ..extra_metrics import ridge_weight_profile
+        alpha = float(np.median([p["regressor__alpha"] for p in result["best_params_per_test_block"]]))
+        model = Pipeline([("normalizer", get_normalizer(normalisation)),
+                          ("regressor", clone(estimator).set_params(alpha=alpha))]).fit(X, y)
+        out["weights"] = ridge_weight_profile(model, n_sample, X.shape[1] // n_sample).assign(alpha=alpha)
+    return out
 
 
 def main(args):
@@ -98,6 +117,7 @@ def main(args):
 
     from ..data_loader import load_session
     from ..preprocessing import average_lever, sample_neurons, temporal_features
+    from ..extra_metrics import circular_shift, load_presses, press_mask, window_scores
 
     session = resolve_session(args, sessions)
     tirages = parse_tirages(args.tirages, config["n_tirages"] if args.model != "rf_analysis" else 5)
@@ -113,19 +133,42 @@ def main(args):
     if fluo.shape[0] != config["n_neurons_per_session"][session]:
         raise SystemExit(f"{session} a changé depuis prepare ({fluo.shape[0]} neurones) : relancer prepare")
     y_all = average_lever(lever_raw)
+    presses_all = load_presses(session)
+    if presses_all is None:
+        print("  (results/objectif1/presses.csv absent : pas de métriques autour des appuis)")
 
     for tirage in todo:
         t0 = time.perf_counter()
         rng = np.random.default_rng(seed + tirage - 1)       # même graine que run_experiments (tirage indexé sur 1)
         sampled, idx = sample_neurons(fluo, n_sample, rng)
-        X, y, centers = temporal_features(sampled, y_all)
+        lever, presses, shift = y_all, presses_all, None
+        if args.model == "ridge_chance":                     # hasard : levier décalé, graine propre au décalage
+            lever, presses, shift = circular_shift(y_all, presses_all, np.random.default_rng(seed + 5000 + tirage))
+        X, y, centers = temporal_features(sampled, lever)
         outputs = one_tirage(args.model, X, y, centers, n_sample, args.normalisation, tirage, seed)
         seconds = round(time.perf_counter() - t0, 1)
+
+        pred = outputs.pop("predictions")
+        score = outputs["score"]
+        if presses is not None:
+            for k, v in window_scores(y, pred, press_mask(centers, presses)).items():
+                score[k] = v
+        if shift is not None:
+            score["shift"] = shift
+        if tirage == 1 and args.model != "ridge_chance":     # prédictions gardées pour les figures d'exemple
+            out_dir.mkdir(parents=True, exist_ok=True)
+            tmp = out_dir / "tirage_01_pred.tmp.npz"
+            np.savez_compressed(tmp, centers=centers.astype(np.int32), y=y.astype(np.float32),
+                                pred=pred.astype(np.float32))
+            os.replace(tmp, out_dir / "tirage_01_pred.npz")
 
         common = {"session": session, "tirage": tirage, "n_neurons": n_sample, "n_valid_frames": len(y)}
         if "importance" in outputs:   # position dans le tirage -> indice d'origine du neurone dans la session
             imp = outputs["importance"]
             imp.insert(0, "neuron", idx[imp.pop("neuron_pos").to_numpy()])
+        if "weights" in outputs:
+            w = outputs["weights"]
+            w.insert(0, "neuron", idx[w.pop("neuron_pos").to_numpy()])
         for name in [n for n in outputs if n != "score"] + ["score"]:
             df = outputs[name]
             for col, val in reversed(list(common.items())):
@@ -139,7 +182,7 @@ def main(args):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--model", choices=["ridge", "svr", "rf", "mlp", "rf_analysis"])
+    p.add_argument("--model", choices=["ridge", "svr", "rf", "mlp", "rf_analysis", "ridge_chance"])
     p.add_argument("--session", help="nom de la session (ex. mouse1382_spot1_D1)")
     p.add_argument("--session-index", type=int, help="numéro dans cluster_config.json (sinon SLURM_ARRAY_TASK_ID)")
     p.add_argument("--tirages", help="ex. 1-20, 6-20, 1,3,5 (défaut : 1-20, ou 1-5 pour rf_analysis)")

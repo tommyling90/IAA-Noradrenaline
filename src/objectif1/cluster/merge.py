@@ -4,6 +4,7 @@
   scores_all.csv                tous les modèles ensemble (pratique pour les figures)
   rf_importance.csv, rf_k_curve.csv, rf_importance_stability.csv
   completeness.csv              combien de tirages sont faits par (modèle, session) -> voir ce qui manque
+  ridge_weight_profile.csv      Ridge : part des |poids| par décalage temporel (-3..+3 images), par (session, tirage)
 
 Les scores de "rf_analysis" sont des scores rf (mêmes graines) : ils sont fusionnés dans scores_rf.csv.
 
@@ -66,6 +67,14 @@ def main():
         write_atomic(add_session_columns(stability_summary(imp)), FINAL_DIR / "rf_importance_stability.csv")
         write_atomic(add_session_columns(read_all("rf_analysis", "k_curve")), FINAL_DIR / "rf_k_curve.csv")
         print(f"rf_analysis: {imp.groupby(['session', 'tirage']).ngroups} tirages d'importance")
+    w = read_all("ridge", "weights")
+    if w is not None:
+        w["abs_w"] = w["weight"].abs()
+        prof = w.groupby(["session", "tirage", "offset"]).agg(abs_w=("abs_w", "sum"), mean_w=("weight", "mean"),
+                                                               alpha=("alpha", "first")).reset_index()
+        prof["abs_share"] = prof["abs_w"] / prof.groupby(["session", "tirage"])["abs_w"].transform("sum")
+        write_atomic(add_session_columns(prof), FINAL_DIR / "ridge_weight_profile.csv")
+        print(f"ridge poids : {prof.groupby(['session', 'tirage']).ngroups} tirages")
     print("Saved in:", FINAL_DIR)
 
 
