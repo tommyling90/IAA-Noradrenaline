@@ -1,4 +1,5 @@
 import numpy as np
+from sklearn.base import clone
 from sklearn.metrics import r2_score
 from sklearn.model_selection import GridSearchCV
 from sklearn.pipeline import Pipeline
@@ -24,20 +25,36 @@ def blocked_splits(centers, n_splits=5, radius=3):
         yield train, block
 
 
+def fit_best(X_train, y_train, inner, estimator, grid, normalisation="standard"):
+    """Recherche par grille sur la CV interne, puis réentraîne le meilleur modèle sur tout X_train.
+
+    Le réentraînement final est fait ici plutôt que par GridSearchCV(refit=True) : si le régresseur a un
+    paramètre n_jobs (ex. forêt aléatoire), on le met à -1 pour utiliser tous les cœurs. Pendant la recherche,
+    les fits sont déjà parallélisés par GridSearchCV, mais le refit, lui, tournait sur un seul cœur.
+    Aucun effet pour Ridge/SVR (pas de n_jobs). Retourne (modèle entraîné, meilleurs hyperparamètres).
+    """
+    model = Pipeline([
+        ("normalizer", get_normalizer(normalisation)),
+        ("regressor", estimator)
+    ])
+    search = GridSearchCV(model, grid, cv=inner, scoring="r2", n_jobs=-1,
+                          refit=False, error_score="raise")
+    search.fit(X_train, y_train)
+    best = clone(model).set_params(**search.best_params_)
+    if "regressor__n_jobs" in best.get_params():
+        best.set_params(regressor__n_jobs=-1)
+    best.fit(X_train, y_train)
+    return best, search.best_params_
+
+
 def evaluate_model(X, y, centers, estimator, grid, normalisation="standard", outer_folds=5, inner_folds=3, radius=3):
     pred = np.full(len(y), np.nan)
     best_params = []
     for train, test in blocked_splits(centers, outer_folds, radius):
         inner = list(blocked_splits(centers[train], inner_folds, radius))
-        model = Pipeline([
-            ("normalizer", get_normalizer(normalisation)),
-            ("regressor", estimator)
-        ])
-        search = GridSearchCV(model, grid, cv=inner, scoring="r2", n_jobs=-1,
-                              refit=True, error_score="raise")
-        search.fit(X[train], y[train])
-        pred[test] = search.predict(X[test])
-        best_params.append(search.best_params_)
+        best, params = fit_best(X[train], y[train], inner, estimator, grid, normalisation)
+        pred[test] = best.predict(X[test])
+        best_params.append(params)
     valid = np.isfinite(pred)
     if valid.sum() < 2:
         raise ValueError("Insufficient valid predictions")
