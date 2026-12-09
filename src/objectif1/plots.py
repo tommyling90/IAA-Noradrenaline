@@ -3,7 +3,7 @@
 Figures (results/objectif1/figures/) — chacune répond à une question de la proposition :
   1_modeles.png              Quel modèle décode le mieux ? R² et corrélation par modèle (1 point = 1 session)
   2_gain_vs_ridge.png        Gain des modèles non linéaires : R² modèle vs R² Ridge, session par session
-  3_apprentissage_r2.png     Le R² augmente-t-il entre début (J1/J2) et fin (J12-J14) ? Ctrl vs KO
+  3_apprentissage_r2.png     Le R² augmente-t-il entre début (J1-J4) et fin (J13/J14) ? Ctrl vs KO
   4_delta_apprentissage.png  Changement de R² (fin − début) par champ, par groupe et par modèle
   5_rf_courbe_k.png          Forêt : fraction du R² atteinte avec les k neurones les plus importants
   6_rf_k90.png               Forêt : nombre de neurones pour 90 % du R², début vs fin, Ctrl vs KO
@@ -105,7 +105,7 @@ def add_meta(df):
     df["group"] = df["group"].map(_group_label)
     day = pd.to_numeric(df["day"], errors="coerce")
     df["day"] = day
-    df["phase"] = np.where(day <= 2, "Début", np.where(day >= 12, "Fin", "Autre"))   # fin : J12 (1382 champ 2), J13, J14
+    df["phase"] = np.where(day <= 4, "Début", np.where(day >= 12, "Fin", "Autre"))   # début : J1, J2 (J4 pour KO 1447 champ 2) ; fin : J13, J14
     df["field"] = df["group"] + " · souris " + df["mouse"].astype(str) + " · champ " + df["spot"].astype(str)
     return df
 
@@ -122,7 +122,7 @@ def session_summary(scores):
 
 
 def paired_fields(summary, value):
-    """Une ligne par (champ, modèle, paire de jours) : valeur début, valeur fin. J1↔J13 et J2↔J14 (J2↔J12 pour KO 1382 champ 2, seule paire du champ)."""
+    """Une ligne par (champ, modèle, paire de jours) : valeur début, valeur fin. J1↔J13 et J2↔J14 ; sinon la seule paire du champ (ex. J4↔J14 pour KO 1447 champ 2)."""
     rows = []
     for (field, model), g in summary.groupby(["field", "model"]):
         early, late = g[g["phase"] == "Début"], g[g["phase"] == "Fin"]
@@ -260,7 +260,7 @@ def _paired_panel(ax, pairs, title, ylabel, legend=True):
                     markersize=5)
         ax.plot([0, 1], [sub["early"].mean(), sub["late"].mean()], color=c, linewidth=3, marker="o",
                 markersize=9, markeredgecolor="white", markeredgewidth=1.5, label=f"{g} (n={len(sub)} champs)")
-    ax.set_xticks([0, 1], ["Début\n(J1/J2)", "Fin\n(J12-J14)"])
+    ax.set_xticks([0, 1], ["Début\n(J1-J4)", "Fin\n(J13/J14)"])
     ax.set_xlim(-0.3, 1.3)
     ax.set_title(title, loc="left", color=INK, fontsize=10)
     style_axes(ax, ylabel)

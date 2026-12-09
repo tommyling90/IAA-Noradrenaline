@@ -123,7 +123,7 @@ Note : `evaluate_model` réentraîne maintenant le meilleur modèle avec `n_jobs
 |---|---|
 | `1_modeles.png` | Quel modèle décode le mieux ? (R² et corrélation, 1 point = 1 session) |
 | `2_gain_vs_ridge.png` | Combien de sessions où chaque modèle non linéaire bat Ridge ? |
-| `3_apprentissage_r2.png` | Le R² augmente-t-il entre début (J1/J2) et fin (J12-J14) ? Ctrl vs KO |
+| `3_apprentissage_r2.png` | Le R² augmente-t-il entre début (J1-J4) et fin (J13/J14) ? Ctrl vs KO |
 | `4_delta_apprentissage.png` | ΔR² (fin − début) par champ, groupe et modèle |
 | `5_rf_courbe_k.png`, `6_rf_k90.png` | Forêt : combien de neurones pour 90 % du R², et évolution avec l'apprentissage |
 | `7_rf_concentration.png` | Forêt : l'information se concentre-t-elle sur moins de neurones ? |
