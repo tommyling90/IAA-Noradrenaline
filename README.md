@@ -135,9 +135,9 @@ Note : `evaluate_model` réentraîne maintenant le meilleur modèle avec `n_jobs
 
 Options : `--source local --suffix _test` pour les fichiers de test. Les groupes Ctrl/KO sont lus dans le nom de session (ex. `ko_mouse1382_spot1_D1`) ; sinon ils apparaissent en gris « Groupe ? ». Les paires début/fin associent J1↔J13 et J2↔J14 d'un même champ (souris + spot).
 
-## Lancer tout l'Objectif 1 (24 sessions)
+## Lancer tout l'Objectif 1 (32 sessions)
 
-1. Extraire les sessions : données brutes dans `data/raw/<groupe>/<souris>/<Spot N>/`, puis exécuter `notebooks/extract_data_obj_1.ipynb` (écrit les 24 `.npz` dans `data/preprocessed/objectif1/`, dossier non suivi par git : le copier tel quel sur une autre machine).
+1. Extraire les sessions : données brutes dans `data/raw/<groupe>/<souris>/<Spot N>/`, puis exécuter `notebooks/extract_data_obj_1.ipynb` (écrit les 32 `.npz` dans `data/preprocessed/objectif1/`, dossier non suivi par git : le copier tel quel sur une autre machine).
 2. Tout lancer en repartant de zéro :
    ```bash
    FRESH=1 bash src/objectif1/run_all.sh                       # portable : une tâche à la fois
@@ -147,3 +147,41 @@ Options : `--source local --suffix _test` pour les fichiers de test. Les groupes
    Options : `MODELS="ridge rf"` (sous-ensemble), `TIRAGES=1-5` (moins de tirages, mêmes graines).
    Temps mesurés par tirage sur un portable 12 fils (133 neurones) : Ridge 20 s, SVR 300 s ; forêt ~70 s (+ ~240 s pour les tirages 1-5 avec analyses), MLP ~400 s.
 3. Résultats : `results/objectif1/final/` (tableaux) et `results/objectif1/figures/` (figures).
+
+## Workflow for Objective 2:
+```bash
+Notebook: exploration_obj2
+    ↓
+data_loader.py #only functions here
+    ├── Load sessions from data/raw/ (ctrl/ and 1a ko/)
+    ├── Extract trials from trial_matrix (hit/miss only, exclude early_press)
+    └── Find minimum number of neurons across all sessions
+    ↓
+preprocessing.py #only functions here
+    ├── Sample 80% × min_neurons (20 random draws)
+    ├── Flatten trials (n_trials, n_neurons × n_frames)
+    └── Compute class weights (imbalanced hit/miss ratio)
+    ↓
+evaluation.py
+    ├── 5-fold consecutive CV (no random split — adjacent trials are similar)
+    ├── Class weighting at training time
+    ├── Train / predict / evaluate
+    └── 100 permutations for chance level
+           ↓
+    normalization/
+    └── standardize AFTER the fold! To prevent data leakage
+           ↓
+    models/
+    ├── svm_linear.py      # LinearSVC + CalibratedClassifierCV (Levy et al. 2020)
+    ├── logistic_l2.py     # Logistic Regression L2 (probabilistic linear baseline)
+    ├── logistic_lowrank.py # Low-rank logistic (TruncatedSVD + LR, reduces overfitting)
+    └── svm_rbf_pca.py     # SVM RBF after PCA (non-linear boundary in reduced space)
+```
+
+### Pour tester sur Objectif 2, exécuter
+
+`python -m src.objectif2.run_experiments --models svm_linear logistic_l2 logistic_lowrank svm_rbf_pca --n_draws 20 --n_perm 100 --normalisation standard`
+
+Noter que l'argument `--models` permet une liste de modèles (e.g. `svm_linear logistic_l2`).
+
+Résultats sauvegardés dans `results/objectif2/` sous format JSON.
