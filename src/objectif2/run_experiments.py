@@ -17,14 +17,19 @@ from sklearn.metrics import balanced_accuracy_score, roc_auc_score
 # Sessions pairées : (early, late) = indices dans load_all_sessions
 SESSION_PAIRS = [
     (0, 1),   # ctrl/1384/Spot1  D1 vs D13
-    (2, 3),   # ko/1382/Spot1    D1 vs D13
-    (4, 5),   # ko/1382/Spot2    D2 vs D12
-    (6, 7),   # ko/1386/Spot1    D1 vs D13
-    (8, 9),   # ko/1386/Spot2    D2 vs D14
-    (10, 11), # ko/1385/Spot1    D1 vs D13
-    (12, 13), # ko/1385/Spot2    D2 vs D14
+    (2, 3),   # ctrl/1384/Spot2  D2 vs D14
+    (4, 5),   # ctrl/1439/Spot1  D1 vs D13
+    (6, 7),   # ctrl/1439/Spot2  D2 vs D14
+    (8, 9),   # ctrl/1446/Spot1  D1 vs D13
+    (10, 11), # ctrl/1446/Spot2  D2 vs D14
+    (12, 13), # ko/1382/Spot1    D1 vs D13
+    (14, 15), # ko/1382/Spot2    D2 vs D14
+    (16, 17), # ko/1386/Spot1    D1 vs D13
+    (18, 19), # ko/1386/Spot2    D2 vs D14
+    (20, 21), # ko/1385/Spot1    D1 vs D13
+    (22, 23), # ko/1385/Spot2    D2 vs D14
+    (24, 25), # ko/1447/Spot1    D1 vs D13
 ]
-
 MODELS = {
     "svm_linear": {
         "import": "src.objectif2.models.svm_linear",
@@ -59,6 +64,37 @@ def get_model_instance(model_cfg, class_weight):
     return fn(**model_cfg["params"], class_weight=class_weight)
 
 
+def inner_cv_C(X_tr, y_tr, model_cfg, n_folds=3):
+    """Choisit le meilleur C par validation croisée interne (3 blocs consécutifs)."""
+    C_values = [0.01, 0.1, 1.0, 10.0]
+    best_C, best_score = 1.0, -1
+    n = len(y_tr)
+    fold_size = n // n_folds
+    for C in C_values:
+        scores = []
+        for k in range(n_folds):
+            start = k * fold_size
+            end = start + fold_size if k < n_folds - 1 else n
+            te = np.arange(start, end)
+            tr = np.concatenate([np.arange(0, start), np.arange(end, n)])
+            if len(np.unique(y_tr[te])) < 2 or len(np.unique(y_tr[tr])) < 2:
+                continue
+            cfg_copy = {k: v for k, v in model_cfg.items()}
+            cfg_copy["params"] = dict(model_cfg["params"])
+            cfg_copy["params"]["C"] = C
+            cw = compute_class_weights(y_tr[tr])
+            try:
+                m = get_model_instance(cfg_copy, cw)
+                m.fit(X_tr[tr], y_tr[tr])
+                scores.append(balanced_accuracy_score(y_tr[te], m.predict(X_tr[te])))
+            except Exception:
+                pass
+        if scores and np.mean(scores) > best_score:
+            best_score = np.mean(scores)
+            best_C = C
+    return best_C
+
+
 def run_session(session, model_name, model_cfg,
                 n_subsamples, n_draws, n_folds, n_perm, normalize, rng_seed):
     X, y, _ = extract_trials(session)
@@ -71,7 +107,7 @@ def run_session(session, model_name, model_cfg,
         for tr_idx, te_idx in folds:
             X_tr, X_te = X[tr_idx], X[te_idx]
             y_tr, y_te = y[tr_idx], y[te_idx]
-            if len(np.unique(y_te)) < 2:
+            if len(np.unique(y_te)) < 2 or len(np.unique(y_tr)) < 2:
                 continue
             X_tr_s, idx = sample_neurons(X_tr, n_subsamples, rng)
             X_te_s = X_te[:, idx, :]
@@ -79,26 +115,49 @@ def run_session(session, model_name, model_cfg,
             X_te_f = flatten_trials(X_te_s)
             if normalize:
                 X_tr_f, X_te_f = standardize(X_tr_f, X_te_f)
+
+            # Inner CV pour choisir C
+            best_C = inner_cv_C(X_tr_f, y_tr, model_cfg)
+            cfg_with_C = {k: v for k, v in model_cfg.items()}
+            cfg_with_C["params"] = dict(model_cfg["params"])
+            cfg_with_C["params"]["C"] = best_C
+
             cw = compute_class_weights(y_tr)
-            model = get_model_instance(model_cfg, cw)
+            model = get_model_instance(cfg_with_C, cw)
             model.fit(X_tr_f, y_tr)
             y_pred = model.predict(X_te_f)
             fold_ba.append(balanced_accuracy_score(y_te, y_pred))
-            if hasattr(model, "predict_proba"):
-                y_prob = model.predict_proba(X_te_f)[:, 1]
-                fold_auc.append(roc_auc_score(y_te, y_prob))
+
+            # AUC via decision_function ou predict_proba
+            y_score = None
+            if hasattr(model, "decision_function"):
+                try:
+                    y_score = model.decision_function(X_te_f)
+                except Exception:
+                    pass
+            elif hasattr(model, "predict_proba"):
+                try:
+                    y_score = model.predict_proba(X_te_f)[:, 1]
+                except Exception:
+                    pass
+            if y_score is not None and len(np.unique(y_te)) > 1:
+                try:
+                    fold_auc.append(roc_auc_score(y_te, y_score))
+                except Exception:
+                    pass
+
         if fold_ba:
             scores_ba.append(np.mean(fold_ba))
         if fold_auc:
             scores_auc.append(np.mean(fold_auc))
 
-    # Permutations
+    # Permutations pour niveau de hasard
     perm_ba = []
     for _ in range(n_perm):
         y_perm = rng.permutation(y)
         fold_perm = []
         for tr_idx, te_idx in folds:
-            if len(np.unique(y_perm[te_idx])) < 2:
+            if len(np.unique(y_perm[te_idx])) < 2 or len(np.unique(y_perm[tr_idx])) < 2:
                 continue
             X_tr_s, idx = sample_neurons(X[tr_idx], n_subsamples, rng)
             X_te_s = X[te_idx][:, idx, :]
@@ -119,11 +178,13 @@ def run_session(session, model_name, model_cfg,
         "mouse":    session["mouse"],
         "spot":     session["spot"],
         "day":      session["day"],
-        "mean_ba":  float(np.mean(scores_ba)),
-        "std_ba":   float(np.std(scores_ba)),
+        "mean_ba":  float(np.mean(scores_ba)) if scores_ba else None,
+        "std_ba":   float(np.std(scores_ba)) if scores_ba else None,
         "mean_auc": float(np.mean(scores_auc)) if scores_auc else None,
+        "std_auc":  float(np.std(scores_auc)) if scores_auc else None,
         "chance":   float(np.mean(perm_ba)) if perm_ba else None,
         "all_ba":   [float(x) for x in scores_ba],
+        "all_auc":  [float(x) for x in scores_auc],
     }
 
 
@@ -170,8 +231,9 @@ def main():
                 r["phase"] = phase
                 r["pair"]  = pair_idx
                 all_results.append(r)
-                print(f"    {phase}: BA={r['mean_ba']:.3f} ± {r['std_ba']:.3f} "
-                      f"(chance={r['chance']:.3f})")
+                auc_str = f", AUC={r['mean_auc']:.3f}" if r['mean_auc'] else ""
+                print(f"    {phase}: BA={r['mean_ba']:.3f} ± {r['std_ba']:.3f}"
+                      f"{auc_str} (chance={r['chance']:.3f})")
 
         out_file = out_dir / f"{model_name}_results.json"
         with open(out_file, "w") as f:
