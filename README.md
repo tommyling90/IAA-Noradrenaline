@@ -21,7 +21,7 @@ IAA-noradrenaline/
 │   │               ├── D2_lever.npy
 │   │               └── D2_2PHData.npy
 │   └── processed/           # Generated/processed data (not tracked by Git)
-├── notebooks/               # Data exploration and experiments
+├── notebooks/               # Data exploration
 ├── src/                     # Preprocessing and modeling code
 ├── results/                 # Evaluation results and figures
 ├── requirements.txt
@@ -46,23 +46,11 @@ Install the required dependencies
 python -m pip install -r requirements.txt
 ```
 
-## Data setup
-
-1. Download the experimental data folders shared by the team (e.g., `ctrl/` and `1a_ko/`) from OneDrive.
-2. Place these folders inside **`data/raw/`**.
-3. **Preserve the original subfolder structure and `.npy` filenames** (subject ID, spot, day, etc.).
-
-Example path: `data/raw/ctrl/1387/Spot 1/D1_lever.npy`.
-
-Raw experimental data should stay on your computer/shared drive and **must not be committed to GitHub**.
-
-Run the `exploration.ipynb` code to make sure the data can be read.
-
 ## Workflow for Objective 1:
 ```bash
 Notebook: extract_data
     ↓
-Save raw fluo + lever_2p to .npz #these 2 steps are already executed by notebook and data saved into data/preprocessed/objectif1
+Save raw fluo + lever_2p to .npz
     ↓
 data_loader.py #only functions here
     ├── Load sessions
@@ -85,6 +73,8 @@ evaluation.py
     models/
     ├── svr.py
     └── ridge.py
+    └── mlp.py
+    └── random_forest.py
 ```
 ### Pour tester sur Objectif 1, exécuter
 
