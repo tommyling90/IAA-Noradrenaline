@@ -11,6 +11,7 @@ from src.objectif2.preprocessing import sample_neurons, flatten_trials, standard
 from src.objectif2.evaluation import consecutive_folds
 from pathlib import Path
 import json
+import os
 
 
 def neurons_for_weight_threshold(weights, threshold=0.80):
@@ -92,8 +93,8 @@ def analyze_weights_session(session, n_subsamples, n_draws=20, n_folds=5,
 
 def main():
     ROOT    = Path(__file__).resolve().parents[2]
-    raw_dir = ROOT / "data" / "raw"
-    out_dir = ROOT / "results" / "objectif2"
+    raw_dir = Path(os.environ.get("IAA_RAW_DIR", ROOT / "data" / "raw"))
+    out_dir = Path(os.environ.get("IAA_OUT_DIR", ROOT / "results" / "objectif2"))
     out_dir.mkdir(parents=True, exist_ok=True)
 
     print("Chargement des sessions...")

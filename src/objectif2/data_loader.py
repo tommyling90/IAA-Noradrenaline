@@ -6,9 +6,11 @@ from pathlib import Path
 import numpy as np
 
 SESSIONS_CONFIG = [
-    # Ctrl (4 souris)
+    # Ctrl (4 souris : 1384, 1387, 1439, 1446)
     ("ctrl",  "1384", "Spot 1", [1, 13]),
     ("ctrl",  "1384", "Spot 2", [2, 14]),
+    ("ctrl",  "1387", "Spot 1", [1, 13]),
+    ("ctrl",  "1387", "Spot 2", [2, 14]),
     ("ctrl",  "1439", "Spot 1", [1, 13]),
     ("ctrl",  "1439", "Spot 2", [2, 14]),
     ("ctrl",  "1446", "Spot 1", [1, 13]),
@@ -21,7 +23,7 @@ SESSIONS_CONFIG = [
     ("1a ko", "1385", "Spot 1", [1, 13]),
     ("1a ko", "1385", "Spot 2", [2, 14]),
     ("1a ko", "1447", "Spot 1", [1, 13]),
-    ("1a ko", "1447", "Spot 2", [14]),
+    ("1a ko", "1447", "Spot 2", [4, 14]),   # début = J4 (pas de J2 pour ce champ)
 ]
 
 BUFFER_FRAMES = 500
@@ -80,3 +82,15 @@ def load_all_sessions(raw_dir, config=None):
 
 def minimum_neurons(sessions):
     return min(s["fluo"].shape[0] for s in sessions)
+
+def session_pairs(sessions):
+    """Paires (indice début, indice fin) d'un même champ : J1↔J13, J2↔J14 ou J4↔J14 (1447 Spot 2).
+    Un champ sans début ou sans fin est ignoré."""
+    early, late = {}, {}
+    for i, s in enumerate(sessions):
+        key = (s["group"], s["mouse"], s["spot"])
+        if s["day"] in (1, 2, 4):
+            early[key] = i
+        elif s["day"] in (13, 14):
+            late[key] = i
+    return [(early[k], late[k]) for k in early if k in late]

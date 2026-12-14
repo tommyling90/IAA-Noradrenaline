@@ -1,8 +1,11 @@
-Chargement des sessions...
 ✓ ctrl/1384/Spot 1/D1 — 396 neurones, {'hit': 45, 'early_press': 24, 'miss': 21, 'uncued_rew': 18, 'omission': 10}
 ✓ ctrl/1384/Spot 1/D13 — 168 neurones, {'hit': 82, 'early_press': 32, 'uncued_rew': 24, 'omission': 19, 'miss': 6}
 ✓ ctrl/1384/Spot 2/D2 — 283 neurones, {'hit': 51, 'early_press': 32, 'uncued_rew': 23, 'miss': 17, 'omission': 12}
 ✓ ctrl/1384/Spot 2/D14 — 189 neurones, {'hit': 57, 'early_press': 24, 'miss': 18, 'uncued_rew': 17, 'omission': 14}
+✓ ctrl/1387/Spot 1/D1 — 603 neurones, {'hit': 46, 'early_press': 25, 'miss': 19, 'uncued_rew': 19, 'omission': 10}
+✓ ctrl/1387/Spot 1/D13 — 424 neurones, {'hit': 42, 'miss': 28, 'uncued_rew': 18, 'early_press': 14, 'omission': 10}
+✓ ctrl/1387/Spot 2/D2 — 737 neurones, {'hit': 53, 'early_press': 20, 'uncued_rew': 19, 'miss': 15, 'omission': 12}
+✓ ctrl/1387/Spot 2/D14 — 392 neurones, {'hit': 57, 'early_press': 33, 'miss': 17, 'uncued_rew': 14, 'omission': 12}
 ✓ ctrl/1439/Spot 1/D1 — 521 neurones, {'hit': 40, 'miss': 26, 'uncued_rew': 21, 'early_press': 13, 'omission': 9}
 ✓ ctrl/1439/Spot 1/D13 — 530 neurones, {'miss': 44, 'hit': 28, 'uncued_rew': 20, 'omission': 6}
 ✓ ctrl/1439/Spot 2/D2 — 407 neurones, {'miss': 42, 'hit': 25, 'uncued_rew': 17, 'early_press': 9, 'omission': 6}
@@ -25,91 +28,5 @@ Chargement des sessions...
 ✓ 1a ko/1385/Spot 2/D14 — 167 neurones, {'hit': 49, 'early_press': 47, 'uncued_rew': 17, 'omission': 11, 'miss': 10}
 ✓ 1a ko/1447/Spot 1/D1 — 461 neurones, {'miss': 49, 'uncued_rew': 18, 'hit': 16, 'early_press': 4, 'omission': 3}
 ✓ 1a ko/1447/Spot 1/D13 — 415 neurones, {'miss': 50, 'uncued_rew': 18, 'hit': 13, 'early_press': 8, 'omission': 2}
+✓ 1a ko/1447/Spot 2/D4 — 246 neurones, {'hit': 64, 'uncued_rew': 23, 'early_press': 18, 'omission': 14, 'miss': 9}
 ✓ 1a ko/1447/Spot 2/D14 — 273 neurones, {'miss': 53, 'uncued_rew': 14, 'hit': 12, 'early_press': 4, 'omission': 2}
-Min neurones=167, n_subsamples=133, normalize=True
-
-=== svm_linear ===
-  Paire 1: D1 vs D13 (ctrl/1384/Spot 1)
-    early: BA=0.490 ± 0.051, AUC=0.495 (chance=0.503)
-    late: BA=0.562 ± 0.072, AUC=0.509 (chance=0.500)
-  Paire 2: D2 vs D14 (ctrl/1384/Spot 2)
-    early: BA=0.545 ± 0.060, AUC=0.542 (chance=0.501)
-    late: BA=0.307 ± 0.043, AUC=0.237 (chance=0.501)
-  Paire 3: D1 vs D13 (ctrl/1439/Spot 1)
-    early: BA=0.511 ± 0.031, AUC=0.590 (chance=0.500)
-    late: BA=0.523 ± 0.040, AUC=0.542 (chance=0.500)
-  Paire 4: D2 vs D14 (ctrl/1439/Spot 2)
-    early: BA=0.478 ± 0.048, AUC=0.423 (chance=0.496)
-    late: BA=0.586 ± 0.061, AUC=0.620 (chance=0.499)
-  Paire 5: D1 vs D13 (ctrl/1446/Spot 1)
-    early: BA=0.475 ± 0.042, AUC=0.445 (chance=0.492)
-    late: BA=0.440 ± 0.078, AUC=0.408 (chance=0.491)
-  Paire 6: D2 vs D14 (ctrl/1446/Spot 2)
-    early: BA=0.633 ± 0.088, AUC=0.683 (chance=0.492)
-    late: BA=0.509 ± 0.062, AUC=0.517 (chance=0.500)
-  Paire 7: D1 vs D13 (1a ko/1382/Spot 1)
-    early: BA=0.568 ± 0.060, AUC=0.623 (chance=0.499)
-    late: BA=0.544 ± 0.060, AUC=0.592 (chance=0.495)
-  Paire 8: D2 vs D14 (1a ko/1382/Spot 2)
-    early: BA=0.470 ± 0.075, AUC=0.471 (chance=0.500)
-    late: BA=0.735 ± 0.079, AUC=0.799 (chance=0.496)
-  Paire 9: D1 vs D13 (1a ko/1386/Spot 1)
-    early: BA=0.510 ± 0.052, AUC=0.494 (chance=0.501)
-    late: BA=0.583 ± 0.072, AUC=0.610 (chance=0.498)
-  Paire 10: D2 vs D14 (1a ko/1386/Spot 2)
-    early: BA=0.572 ± 0.049, AUC=0.627 (chance=0.503)
-    late: BA=0.645 ± 0.074, AUC=0.738 (chance=0.498)
-  Paire 11: D1 vs D13 (1a ko/1385/Spot 1)
-    early: BA=0.503 ± 0.053, AUC=0.533 (chance=0.500)
-    late: BA=0.648 ± 0.068, AUC=0.720 (chance=0.497)
-  Paire 12: D2 vs D14 (1a ko/1385/Spot 2)
-    early: BA=0.543 ± 0.047, AUC=0.549 (chance=0.505)
-    late: BA=0.484 ± 0.046, AUC=0.511 (chance=0.499)
-  Paire 13: D1 vs D13 (1a ko/1447/Spot 1)
-    early: BA=0.619 ± 0.059, AUC=0.678 (chance=0.504)
-    late: BA=0.471 ± 0.067, AUC=0.472 (chance=0.494)
-  Sauvegardé : results/objectif2/svm_linear_results.json
-
-=== logistic_l2 ===
-  Paire 1: D1 vs D13 (ctrl/1384/Spot 1)
-    early: BA=0.512 ± 0.035, AUC=0.493 (chance=0.499)
-    late: BA=0.500 ± 0.000, AUC=0.505 (chance=0.500)
-  Paire 2: D2 vs D14 (ctrl/1384/Spot 2)
-    early: BA=0.508 ± 0.020, AUC=0.554 (chance=0.501)
-    late: BA=0.494 ± 0.007, AUC=0.216 (chance=0.500)
-  Paire 3: D1 vs D13 (ctrl/1439/Spot 1)
-    early: BA=0.518 ± 0.025, AUC=0.592 (chance=0.499)
-    late: BA=0.531 ± 0.035, AUC=0.546 (chance=0.497)
-  Paire 4: D2 vs D14 (ctrl/1439/Spot 2)
-    early: BA=0.507 ± 0.027, AUC=0.413 (chance=0.500)
-    late: BA=0.509 ± 0.024, AUC=0.615 (chance=0.501)
-  Paire 5: D1 vs D13 (ctrl/1446/Spot 1)
-    early: BA=0.497 ± 0.007, AUC=0.465 (chance=0.500)
-    late: BA=0.460 ± 0.073, AUC=0.412 (chance=0.492)
-  Paire 6: D2 vs D14 (ctrl/1446/Spot 2)
-    early: BA=0.500 ± 0.000, AUC=0.677 (chance=0.500)
-    late: BA=0.503 ± 0.013, AUC=0.515 (chance=0.500)
-  Paire 7: D1 vs D13 (1a ko/1382/Spot 1)
-    early: BA=0.500 ± 0.000, AUC=0.629 (chance=0.500)
-    late: BA=0.500 ± 0.000, AUC=0.594 (chance=0.500)
-  Paire 8: D2 vs D14 (1a ko/1382/Spot 2)
-    early: BA=0.500 ± 0.000, AUC=0.491 (chance=0.500)
-    late: BA=0.500 ± 0.000, AUC=0.824 (chance=0.500)
-  Paire 9: D1 vs D13 (1a ko/1386/Spot 1)
-    early: BA=0.512 ± 0.046, AUC=0.492 (chance=0.502)
-    late: BA=0.503 ± 0.015, AUC=0.616 (chance=0.499)
-  Paire 10: D2 vs D14 (1a ko/1386/Spot 2)
-    early: BA=0.550 ± 0.051, AUC=0.637 (chance=0.500)
-    late: BA=0.499 ± 0.002, AUC=0.748 (chance=0.500)
-  Paire 11: D1 vs D13 (1a ko/1385/Spot 1)
-    early: BA=0.487 ± 0.010, AUC=0.528 (chance=0.500)
-    late: BA=0.500 ± 0.000, AUC=0.733 (chance=0.499)
-  Paire 12: D2 vs D14 (1a ko/1385/Spot 2)
-    early: BA=0.519 ± 0.047, AUC=0.552 (chance=0.500)
-    late: BA=0.500 ± 0.000, AUC=0.528 (chance=0.500)
-  Paire 13: D1 vs D13 (1a ko/1447/Spot 1)
-    early: BA=0.507 ± 0.016, AUC=0.655 (chance=0.499)
-    late: BA=0.502 ± 0.007, AUC=0.437 (chance=0.500)
-  Sauvegardé : results/objectif2/logistic_l2_results.json
-
-Terminé !

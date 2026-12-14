@@ -10,7 +10,8 @@ import json
 from pathlib import Path
 from sklearn.svm import LinearSVC
 from sklearn.metrics import balanced_accuracy_score, roc_auc_score
-from src.objectif2.data_loader import load_all_sessions, extract_trials, minimum_neurons
+import os
+from src.objectif2.data_loader import load_all_sessions, extract_trials, minimum_neurons, session_pairs
 from src.objectif2.preprocessing import sample_neurons, flatten_trials, standardize, compute_class_weights
 from src.objectif2.evaluation import consecutive_folds
 
@@ -101,8 +102,9 @@ def run_both_svms(session, n_subsamples, n_draws=20, n_folds=5,
 
 def main():
     ROOT = Path(__file__).resolve().parents[2]
-    raw_dir = ROOT / "data" / "raw"
-    out_dir = ROOT / "results" / "objectif2"
+    raw_dir = Path(os.environ.get("IAA_RAW_DIR", ROOT / "data" / "raw"))
+    out_dir = Path(os.environ.get("IAA_OUT_DIR", ROOT / "results" / "objectif2"))
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     print("Chargement des sessions...")
     sessions = load_all_sessions(raw_dir)
@@ -111,7 +113,7 @@ def main():
     print(f"Min neurones={min_n}, n_subsamples={n_sub}")
 
     results = []
-    for pair_idx, (early_i, late_i) in enumerate(SESSION_PAIRS):
+    for pair_idx, (early_i, late_i) in enumerate(session_pairs(sessions)):
         for phase, si in [("early", early_i), ("late", late_i)]:
             s = sessions[si]
             print(f"  {phase} {s['group']}/{s['mouse']}/{s['spot']}/D{s['day']}...", end=" ")

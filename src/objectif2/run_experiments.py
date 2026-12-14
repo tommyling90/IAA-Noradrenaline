@@ -4,10 +4,11 @@ Script principal pour lancer tous les modèles sur toutes les sessions.
 """
 import argparse
 import json
+import os
 import numpy as np
 from pathlib import Path
 
-from src.objectif2.data_loader import load_all_sessions, extract_trials, minimum_neurons
+from src.objectif2.data_loader import load_all_sessions, extract_trials, minimum_neurons, session_pairs
 from src.objectif2.preprocessing import (
     sample_neurons, flatten_trials, standardize, compute_class_weights
 )
@@ -199,7 +200,7 @@ def main():
     args = parser.parse_args()
 
     ROOT    = Path(__file__).resolve().parents[2]
-    raw_dir = ROOT / "data" / "raw"
+    raw_dir = Path(os.environ.get("IAA_RAW_DIR", ROOT / "data" / "raw"))   # dossier des données brutes
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -218,7 +219,7 @@ def main():
         print(f"\n=== {model_name} ===")
         all_results = []
 
-        for pair_idx, (early_i, late_i) in enumerate(SESSION_PAIRS):
+        for pair_idx, (early_i, late_i) in enumerate(session_pairs(sessions)):
             s_early = sessions[early_i]
             s_late  = sessions[late_i]
             print(f"  Paire {pair_idx+1}: D{s_early['day']} vs D{s_late['day']} "
