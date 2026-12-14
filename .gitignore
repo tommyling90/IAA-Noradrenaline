@@ -24,3 +24,7 @@ results/objectif1/raw/
 results/objectif1/final/
 results/objectif1/cluster_config.json
 logs/
+
+# Dossiers d apercu et caches regenerables
+_apercu_*/
+results/objectif2/cache/
