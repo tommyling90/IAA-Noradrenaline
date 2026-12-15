@@ -1,0 +1,36 @@
+Chargement des sessions...
+✓ ctrl/1384/Spot 1/D1 — 396 neurones, {'hit': 45, 'early_press': 24, 'miss': 21, 'uncued_rew': 18, 'omission': 10}
+✓ ctrl/1384/Spot 1/D13 — 168 neurones, {'hit': 82, 'early_press': 32, 'uncued_rew': 24, 'omission': 19, 'miss': 6}
+✓ ctrl/1384/Spot 2/D2 — 283 neurones, {'hit': 51, 'early_press': 32, 'uncued_rew': 23, 'miss': 17, 'omission': 12}
+✓ ctrl/1384/Spot 2/D14 — 189 neurones, {'hit': 57, 'early_press': 24, 'miss': 18, 'uncued_rew': 17, 'omission': 14}
+✓ ctrl/1387/Spot 1/D1 — 603 neurones, {'hit': 46, 'early_press': 25, 'miss': 19, 'uncued_rew': 19, 'omission': 10}
+✓ ctrl/1387/Spot 1/D13 — 424 neurones, {'hit': 42, 'miss': 28, 'uncued_rew': 18, 'early_press': 14, 'omission': 10}
+✓ ctrl/1387/Spot 2/D2 — 737 neurones, {'hit': 53, 'early_press': 20, 'uncued_rew': 19, 'miss': 15, 'omission': 12}
+✓ ctrl/1387/Spot 2/D14 — 392 neurones, {'hit': 57, 'early_press': 33, 'miss': 17, 'uncued_rew': 14, 'omission': 12}
+✓ ctrl/1439/Spot 1/D1 — 521 neurones, {'hit': 40, 'miss': 26, 'uncued_rew': 21, 'early_press': 13, 'omission': 9}
+✓ ctrl/1439/Spot 1/D13 — 530 neurones, {'miss': 44, 'hit': 28, 'uncued_rew': 20, 'omission': 6}
+✓ ctrl/1439/Spot 2/D2 — 407 neurones, {'miss': 42, 'hit': 25, 'uncued_rew': 17, 'early_press': 9, 'omission': 6}
+✓ ctrl/1439/Spot 2/D14 — 530 neurones, {'miss': 45, 'hit': 22, 'uncued_rew': 20, 'early_press': 11, 'omission': 4}
+✓ ctrl/1446/Spot 1/D1 — 358 neurones, {'miss': 49, 'uncued_rew': 18, 'hit': 16, 'early_press': 2, 'omission': 2}
+✓ ctrl/1446/Spot 1/D13 — 310 neurones, {'miss': 27, 'hit': 23, 'uncued_rew': 14, 'early_press': 6, 'omission': 4}
+✓ ctrl/1446/Spot 2/D2 — 335 neurones, {'miss': 52, 'uncued_rew': 15, 'hit': 11, 'omission': 2, 'early_press': 1}
+✓ ctrl/1446/Spot 2/D14 — 566 neurones, {'miss': 46, 'hit': 18, 'uncued_rew': 15, 'early_press': 7, 'omission': 2}
+✓ 1a ko/1382/Spot 1/D1 — 415 neurones, {'hit': 59, 'early_press': 43, 'uncued_rew': 22, 'miss': 12, 'omission': 12}
+✓ 1a ko/1382/Spot 1/D13 — 236 neurones, {'hit': 58, 'early_press': 54, 'uncued_rew': 17, 'omission': 12, 'miss': 12}
+✓ 1a ko/1382/Spot 2/D2 — 450 neurones, {'hit': 56, 'early_press': 54, 'uncued_rew': 23, 'omission': 12, 'miss': 10}
+✓ 1a ko/1382/Spot 2/D14 — 368 neurones, {'early_press': 62, 'hit': 55, 'uncued_rew': 24, 'omission': 12, 'miss': 10}
+✓ 1a ko/1386/Spot 1/D1 — 545 neurones, {'miss': 34, 'hit': 29, 'uncued_rew': 18, 'early_press': 14, 'omission': 6}
+✓ 1a ko/1386/Spot 1/D13 — 490 neurones, {'early_press': 66, 'hit': 44, 'uncued_rew': 21, 'miss': 16, 'omission': 10}
+✓ 1a ko/1386/Spot 2/D2 — 249 neurones, {'early_press': 45, 'hit': 43, 'miss': 21, 'uncued_rew': 20, 'omission': 10}
+✓ 1a ko/1386/Spot 2/D14 — 211 neurones, {'early_press': 84, 'hit': 45, 'uncued_rew': 18, 'miss': 12, 'omission': 11}
+✓ 1a ko/1385/Spot 1/D1 — 521 neurones, {'hit': 53, 'early_press': 23, 'uncued_rew': 19, 'miss': 14, 'omission': 12}
+✓ 1a ko/1385/Spot 1/D13 — 300 neurones, {'early_press': 58, 'hit': 54, 'uncued_rew': 18, 'miss': 13, 'omission': 12}
+✓ 1a ko/1385/Spot 2/D2 — 472 neurones, {'hit': 44, 'early_press': 42, 'uncued_rew': 22, 'miss': 19, 'omission': 9}
+✓ 1a ko/1385/Spot 2/D14 — 167 neurones, {'hit': 49, 'early_press': 47, 'uncued_rew': 17, 'omission': 11, 'miss': 10}
+✓ 1a ko/1447/Spot 1/D1 — 461 neurones, {'miss': 49, 'uncued_rew': 18, 'hit': 16, 'early_press': 4, 'omission': 3}
+✓ 1a ko/1447/Spot 1/D13 — 415 neurones, {'miss': 50, 'uncued_rew': 18, 'hit': 13, 'early_press': 8, 'omission': 2}
+✓ 1a ko/1447/Spot 2/D14 — 273 neurones, {'miss': 53, 'uncued_rew': 14, 'hit': 12, 'early_press': 4, 'omission': 2}
+Min neurones=167, n_subsamples=133, normalize=True
+
+=== logistic_l2 ===
+  Paire 1: D1 vs D13 (ctrl/1384/Spot 1)
